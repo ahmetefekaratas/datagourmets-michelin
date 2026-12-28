@@ -1,0 +1,248 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\codeurl}{\url{https://github.com/gkhank3/datagourmets-michelin}}
+
+\begin{document}
+
+\title{Does the Michelin Guide Favour European Cuisine?\\A Stratified and Matched Comparison of 2,817 Restaurants in 17 Cities}
+
+\author{\IEEEauthorblockN{İsa Deniz Kılıç, Gökhan Salih Karakaş, Ahmet Efe Karataş}
+\IEEEauthorblockA{Team Data Gourmets, DSA 101 Introduction to Data Science, Fall 2026\\
+Student numbers: 250221021026, 250221021017, 250221021019}}
+
+\maketitle
+
+\begingroup\renewcommand\thefootnote{}\footnotetext{Target venue: \emph{International Journal of Gastronomy and Food Science} (Elsevier). It fits because it publishes peer-reviewed empirical work on gastronomy and fine dining, and our study is a quantitative test of how a leading gastronomic guide evaluates different cuisines.}\endgroup
+
+\begin{abstract}
+Sociologists describe a hegemony of French haute cuisine in fine dining. We test whether French and European restaurants win two or three Michelin stars more often than Asian restaurants when they are compared in the same city and price tier. We use a public Kaggle snapshot of 19,721 Michelin Guide restaurants. Because many top restaurants carry generic labels such as ``Modern Cuisine'', we relabel 2,352 of them from their Michelin descriptions (26 of 30 correct in a hand check). The final data has 2,817 restaurants in 17 cities, 188 of them with two or three stars. We stratify by city and price tier and use the Mantel--Haenszel odds ratio, conditional logistic regression, and exact one-to-one matching with McNemar's test. The Mantel--Haenszel odds ratio is 1.23 (95\% CI 0.84--1.80, $p=0.29$); matching gives a difference of $+1.0$ percentage points ($-1.3$ to $+3.5$, $p=0.47$). Seven robustness checks all point in the European direction, and only the top price tier shows a clear gap (odds ratio 1.61, 95\% CI 1.06--2.45), which does not survive a Bonferroni correction. We find no clear evidence that the guide favours European cuisine; a possible edge in the most expensive tier needs a new test.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Michelin Guide, restaurant ratings, cultural bias, Mantel--Haenszel, matching, observational data
+\end{IEEEkeywords}
+
+\section{Introduction}
+Michelin stars shape where people eat, how chefs build careers and how cities market themselves. Earlier work describes French haute cuisine as the dominant standard of high-end dining, kept in place in part by the Michelin Guide itself \cite{lane2011}. As the guide has moved into Asia, writers have asked whether its standards fit other food cultures \cite{henderson2017}. These are strong claims, but they rest mostly on case studies of a few chefs or one country.
+
+We ask a narrow question that data can answer with a yes or a no: \emph{do French and European restaurants win two or three Michelin stars more often than Asian restaurants, in the same city and the same price tier?} The answer is ``no'' if their multi-star rates are similar, or if the Asian rate is higher, after holding city and price tier fixed.
+
+Our contributions are:
+\begin{enumerate}
+\item A city- and price-stratified test on 2,817 restaurants in 17 cities. We find no clear European advantage: Mantel--Haenszel odds ratio 1.23 (95\% CI 0.84--1.80), confirmed by conditional logistic regression and by exact matching.
+\item A simple, checked relabelling of generic cuisine labels from Michelin's own descriptions. It moves 2,352 restaurants into the comparison (for example, Paris goes from 32 to 122 European restaurants) and is correct in 26 of 30 hand-checked cases.
+\item A robustness map showing where the answer is stable and where it moves: every check leans European, and only the most expensive tier gives a clear gap, which we report as a hypothesis rather than a finding.
+\end{enumerate}
+
+\section{Related Work}
+\textbf{French dominance in fine dining.} Lane studied all 45 two- and three-star chefs in Britain and Germany and describes the French paradigm as hegemonic, though weakened by globalisation \cite{lane2011}. Rao, Monin and Durand show how French critics and guides shaped the move from classical to nouvelle cuisine \cite{rao2003}, and Rao and Durand show how critics judged chefs who crossed category lines \cite{rao2005}. These studies are qualitative or limited to France and a few neighbours. We do not study how the French standard spread; we test whether it shows up as a gap in awards across cuisines on four continents.
+
+\textbf{The Michelin Guide as an evaluator.} Surlemont and Johnson describe the star system as a signalling device that prefers to miss a good restaurant rather than star a weak one \cite{surlemont2005}. Henderson examines the guide's entry into Singapore and its treatment of street food and hawkers \cite{henderson2017}. Waldfogel uses restaurant data to study dining out as cultural trade between countries \cite{waldfogel2020}. These works describe how the guide works and how cuisines travel, but none compares the chance of a high award across cuisines with price and city held fixed, which is our focus.
+
+\textbf{Effects of a star.} Bang and Kim estimate the ``Michelin effect'' on how diners value a restaurant after it wins a star \cite{bang2022}, and Sands studies how stars change restaurant exits in New York \cite{sands2024}. Both look at what happens \emph{after} a star. We look at the step before: which restaurants win stars.
+
+\textbf{Methods.} We combine city and price strata with the Mantel--Haenszel estimator \cite{mantel1959}. Our matching design follows the potential-outcomes view of Rosenbaum and Rubin \cite{rosenbaum1983} and the exact matching described in Stuart's review \cite{stuart2010}; we test matched pairs with McNemar's test \cite{mcnemar1947}, build intervals with the bootstrap \cite{efron1979}, and correct for several robustness tests with the Bonferroni method \cite{dunn1961}. Unlike most matching studies, we match on only two categorical variables, so exact matching is possible and no propensity score is needed.
+
+\section{Data}
+\textbf{Source and licence.} We use the Kaggle dataset ``Michelin Guide Restaurants'' by ngshiheng \cite{kaggle}, released into the public domain. Despite the ``2021'' in its name, the dataset is updated; our copy was downloaded in October 2026 and its descriptions refer to guide years up to 2026, so it is one recent snapshot of the guide, not a time series. One row is one restaurant listed in the guide, with its name, city, price tier (\$ to \$\$\$\$), cuisine label, award and a short text description.
+
+\textbf{Outcome and groups.} The outcome is \emph{multi-star}: two or three stars. A restaurant is \emph{European} or \emph{Asian} if its cuisine label names a cuisine of that region (for example \emph{French}, \emph{Catalan}; \emph{Japanese}, \emph{Cantonese}); labels that name both or neither are \emph{Other}. We call these the \emph{strict} labels.
+
+\textbf{Relabelling generic labels.} Generic labels such as ``Modern Cuisine'', ``Creative'' and ``Contemporary'' hide many top kitchens. In Paris only 32 of 449 restaurants have a European strict label. For rows with a generic label only, we search the Michelin description for cuisine and country words. A row becomes European if the description names a European cuisine or country, names no Asian one, and the restaurant is in a European country; the rule for Asian is the same. This relabels 2,105 restaurants as European and 247 as Asian, 138 of them with multi-star awards. In a random sample of 30 (15 per group, seed 7), 26 were correct; the four errors were fusion or Western-style menus. We call the result the \emph{extended} labels and use them as the main data.
+
+\textbf{Cleaning steps.} Table~\ref{tab:steps} lists the rows after each step. We drop 38 rows whose price is given in euro, yen or baht symbols, so that every price uses the same four levels, and keep only cities with at least 20 European and 20 Asian restaurants, so that both groups can be compared in the same place. There are no missing values in award, price, cuisine or location. Table~\ref{tab:summary} summarises the final data: 17 cities, 1,001 European and 1,816 Asian restaurants, and 188 multi-star restaurants, 163 of them in the \$\$\$\$ tier.
+
+\begin{table}[t]
+\caption{Rows after each cleaning step}
+\label{tab:steps}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Step & Strict & Extended \\
+\midrule
+All restaurants & 19,721 & 19,721 \\
+European or Asian label & 7,540 & 9,892 \\
+On the \$ price scale & 7,517 & 9,854 \\
+Cities with 20+ of each group & 2,515 & 2,817 \\
+\quad cities & 16 & 17 \\
+\quad multi-star restaurants & 159 & 188 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Final data (extended labels): restaurants and multi-star restaurants by price tier}
+\label{tab:summary}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{European} & \multicolumn{2}{c}{Asian} \\
+Price & $n$ & multi-star & $n$ & multi-star \\
+\midrule
+\$ & 1 & 0 & 270 & 0 \\
+\$\$ & 271 & 0 & 523 & 1 \\
+\$\$\$ & 481 & 3 & 595 & 21 \\
+\$\$\$\$ & 248 & 63 & 428 & 100 \\
+\midrule
+All & 1,001 & 66 (6.6\%) & 1,816 & 122 (6.7\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cities} lists the 17 cities. The data is uneven: four Japanese cities hold 730 of the 1,816 Asian restaurants and 78 of the 188 multi-star restaurants, while London and Paris hold 314 of the 1,001 European restaurants. Two cities, S\~{a}o Paulo and Toronto, have no multi-star restaurant and add nothing to the stratified tests. This unevenness is why we also run the analysis without Japan (Section~VII).
+
+\begin{table}[t]
+\caption{The 17 cities in the main data, ordered by multi-star restaurants}
+\label{tab:cities}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+City & European & Asian & Multi-star \\
+\midrule
+Tokyo & 213 & 313 & 37 \\
+Kyoto & 39 & 201 & 25 \\
+Hong Kong & 38 & 147 & 17 \\
+Paris & 122 & 46 & 15 \\
+London & 192 & 83 & 15 \\
+Osaka & 63 & 167 & 13 \\
+Singapore & 37 & 113 & 11 \\
+Taipei & 20 & 101 & 10 \\
+Shanghai & 26 & 117 & 10 \\
+Bangkok & 28 & 144 & 9 \\
+New York & 53 & 104 & 9 \\
+Seoul & 31 & 116 & 8 \\
+Dubai & 24 & 41 & 3 \\
+Madrid & 49 & 23 & 3 \\
+Nara & 23 & 49 & 3 \\
+S\~{a}o Paulo & 22 & 23 & 0 \\
+Toronto & 21 & 28 & 0 \\
+\midrule
+All & 1,001 & 1,816 & 188 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methods}
+Let $k$ index the strata, one for each city and price tier. In stratum $k$, let $a_k$ and $b_k$ be the European restaurants with and without multi-star awards, $c_k$ and $d_k$ the same for Asian restaurants, and $n_k=a_k+b_k+c_k+d_k$.
+
+\textbf{Raw comparison.} We compare the two multi-star rates with a chi-square test, ignoring city and price.
+
+\textbf{Mantel--Haenszel (main statistic).} The pooled odds ratio is
+\begin{equation}
+\widehat{OR}_{MH}=\frac{\sum_k a_k d_k / n_k}{\sum_k b_k c_k / n_k},
+\end{equation}
+which weights large strata more. We report its 95\% confidence interval and the Cochran--Mantel--Haenszel test of $OR=1$ \cite{mantel1959}. Strata with only one group or no multi-star restaurant carry no information and drop out; 23 strata remain. We also report adjusted rates, weighting each stratum by $n_{E,k}n_{A,k}/(n_{E,k}+n_{A,k})$.
+
+\textbf{Conditional logistic regression.} As a second model we fit
+\begin{equation}
+\Pr(Y_{ik}=1)=\operatorname{logit}^{-1}(\alpha_k+\beta\,E_{ik}),
+\end{equation}
+where $Y_{ik}$ is multi-star, $E_{ik}=1$ for European restaurants and $\alpha_k$ is a stratum effect that is conditioned out of the likelihood. We report $e^{\beta}$ with a Wald 95\% interval.
+
+\textbf{Exact one-to-one matching (beyond the course).} Within each stratum we shuffle the European and Asian restaurants and pair them in order, without replacement, so every pair shares city and price tier \cite{stuart2010}. For pair $j$, let $Y^E_j$ and $Y^A_j$ be the two outcomes. The effect is the difference in multi-star rate,
+\begin{equation}
+\hat\Delta=\frac{1}{J}\sum_{j=1}^{J}\left(Y^E_j-Y^A_j\right),
+\end{equation}
+with a 95\% interval from 5,000 bootstrap resamples of pairs \cite{efron1979}. Only discordant pairs inform the test: with $m_E$ pairs where only the European side is starred and $m_A$ where only the Asian side is, McNemar's exact test asks whether $m_E\sim\mathrm{Binomial}(m_E+m_A,\tfrac12)$ \cite{mcnemar1947}.
+
+\textbf{Multiple testing.} For the seven analyses in the robustness map we report each $p$-value and the Bonferroni-adjusted value $\min(1,7p)$ \cite{dunn1961}.
+
+\section{Experimental Setup}
+The evaluation plan was fixed in the notebook before we ran the final analysis. \emph{Data:} extended labels, cities with at least 20 restaurants of each group. \emph{Comparison:} European vs Asian; outcome multi-star. \emph{Baseline:} the raw, unadjusted comparison. \emph{Main statistic:} Mantel--Haenszel odds ratio with 95\% CI and CMH $p$-value; conditional logit as a second model. \emph{Beyond-the-course method:} exact 1:1 matching with seed 42, 5,000 bootstrap resamples and McNemar's exact test, repeated over 200 seeds (0--199) to check the effect of random pairing. \emph{Robustness:} strict labels only; thresholds of 10 and 30 restaurants; French only against Asian; without Japan; \$\$\$\$ only; leaving out one city at a time. There is no train/test split because we estimate an effect rather than build a predictor. All analyses run in one notebook in Python 3 with pandas, NumPy, SciPy, statsmodels (\texttt{StratifiedTable}, \texttt{ConditionalLogit}, \texttt{mcnemar}) and Matplotlib; a full run takes about one minute on a laptop CPU. The only inputs are the Kaggle CSV file and our hand-check file, and the notebook writes both figures in this paper.
+
+\section{Results}
+Table~\ref{tab:results} and Fig.~\ref{fig:main} show the main results. Without adjustment the two groups have the same multi-star rate: 6.6\% for European and 6.7\% for Asian restaurants ($\chi^2$ $p=0.96$). Within the same city and price tier, European restaurants are ahead: adjusted rates are 12.4\% and 10.5\%, and the Mantel--Haenszel odds ratio is 1.23 (95\% CI 0.84--1.80, $p=0.29$). The adjusted rates are higher than the raw ones because only strata with a multi-star restaurant count, and most of them are \$\$\$\$. Conditional logistic regression gives the same estimate, 1.23 (0.84--1.79, $p=0.29$).
+
+The interval includes one, so we find no clear evidence of a difference. It is also wide: the data are consistent with European odds that are 16\% lower or 80\% higher.
+
+The matched comparison tells the same story on a simpler scale. Exact matching forms 771 pairs in 51 city and price groups; 7.1\% of European and 6.1\% of Asian restaurants in these pairs are multi-star, a difference of $+1.0$ points (95\% CI $-1.3$ to $+3.5$). Most pairs carry no information because both or neither restaurant is starred; of the 92 discordant pairs, 50 favour the European side and 42 the Asian side (McNemar exact $p=0.47$). An even split would be 46 and 46.
+
+Table~\ref{tab:summary} also shows where the stars are. In the \$ and \$\$ tiers, only one of 1,065 restaurants is multi-star, so these tiers carry almost no information. Almost all of the comparison happens in the \$\$\$\$ tier, which holds 163 of the 188 multi-star restaurants. This is why the price tier is the most important control in our design.
+
+\begin{table}[t]
+\caption{Main results, European vs Asian. Rates are shares with 2--3 stars}
+\label{tab:results}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Analysis & Eur. & Asian & Effect (95\% CI), $p$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Main data: extended labels, 17 cities, $n=2{,}817$}} \\
+Raw & 6.6\% & 6.7\% & $-0.1$ pts, $p=0.96$ \\
+Mantel--Haenszel & 12.4\% & 10.5\% & OR 1.23 (0.84--1.80), $p=0.29$ \\
+Conditional logit & -- & -- & OR 1.23 (0.84--1.79), $p=0.29$ \\
+Matching, 771 pairs & 7.1\% & 6.1\% & $+1.0$ pts ($-1.3$, $+3.5$), $p=0.47$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Strict labels, 16 cities, $n=2{,}515$}} \\
+Raw & 5.5\% & 6.7\% & $-1.2$ pts, $p=0.28$ \\
+Mantel--Haenszel & 10.6\% & 10.4\% & OR 1.03 (0.68--1.55), $p=0.88$ \\
+Matching, 729 pairs & 6.3\% & 5.8\% & $+0.5$ pts ($-1.8$, $+2.7$), $p=0.72$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_main.png}
+\caption{Share of restaurants with 2 or 3 Michelin stars, main data (17 cities, 2,817 restaurants). Raw rates are equal; inside the same city and price tier (Mantel--Haenszel adjusted rates) and in matched pairs, European restaurants are slightly ahead, but the 95\% intervals of both effects include no difference (Table~\ref{tab:results}).}
+\label{fig:main}
+\end{figure}
+
+\section{Robustness and Ablation}
+\textbf{Robustness.} Fig.~\ref{fig:forest} shows seven versions of the analysis. With the strict labels the odds ratio falls to 1.03 (0.68--1.55); with thresholds of 10 and 30 restaurants it is 1.13 (0.79--1.62) and 1.15 (0.74--1.79). Using only French restaurants as the European group gives 1.34 (0.86--2.08, $p=0.20$), and leaving out the four Japanese cities gives 1.49 (0.94--2.34, $p=0.09$). Leaving out one city at a time keeps the odds ratio between 1.09 and 1.33 over 17 runs, so no single city drives the result. Repeating the random pairing over 200 seeds keeps the matching difference between $+0.1$ and $+2.3$ points (middle 95\%).
+
+Only the \$\$\$\$ tier gives an interval above one: odds ratio 1.61 (1.06--2.45, $p=0.025$). This is one of seven analyses, and its Bonferroni-adjusted value is $0.17$, so we treat it as a hypothesis for a new test rather than as a finding.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_forest.png}
+\caption{Robustness map. Dots are Mantel--Haenszel odds ratios (European vs Asian), lines are 95\% confidence intervals, and the dashed line marks equal odds. Orange: main analysis with two methods. Blue: robustness checks. Only the \$\$\$\$-only interval lies above one ($p=0.025$; Bonferroni $0.17$).}
+\label{fig:forest}
+\end{figure}
+
+\begin{table}[t]
+\caption{Ablation on the main data}
+\label{tab:ablation}
+\centering
+\begin{tabular}{lll}
+\toprule
+Step & European vs Asian & Test \\
+\midrule
+1. No adjustment & $-0.1$ pts & $\chi^2$ $p=0.96$ \\
+2. Mantel--Haenszel & OR 1.23 (0.84--1.80) & $p=0.29$ \\
+3. + Matching & $+1.0$ pts ($-1.3$, $+3.5$) & $p=0.47$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ablation.} Table~\ref{tab:ablation} adds the methods one at a time. The raw comparison mixes cities and price tiers whose patterns point in opposite directions: in the \$\$\$\$ tier 25.4\% of European and 23.4\% of Asian restaurants are multi-star, while in the \$\$\$ tier Asian restaurants lead (21 against 3), so the raw gap is close to zero. Mantel--Haenszel removes this and gives a small positive but uncertain odds ratio. Matching does not change the conclusion; it restates it on a scale that is easy to read and to check pair by pair: in 771 pairs, only the European side is starred in 50 and only the Asian side in 42. What matching adds is a second, independent design that reaches the same answer, and a direct view of the discordant pairs that carry all the information.
+
+\section{Discussion and Limitations}
+Across three methods and seven checks the estimate leans European, but its interval keeps including one. The honest summary is that the data do not show the large European advantage that the hegemony literature might suggest, while they cannot rule out a moderate one. The pattern in the \$\$\$\$ tier, where the competition for three stars happens, is the most interesting lead, and the place where a future study should look first.
+
+How do these results relate to earlier work? Lane \cite{lane2011} and Rao and Durand \cite{rao2003,rao2005} describe the French model as the standard against which chefs are judged. If that standard showed up as a simple preference for European kitchens, we would expect a clear and stable gap across our checks. We do not see one. One reading is that the French standard now shapes how all top restaurants cook and present food, whatever their cuisine, so that the guide's preference, if any, is for a style rather than for a region. Henderson's account of the guide in Singapore \cite{henderson2017} shows it adapting to local food culture, while our data show that its highest awards still go almost entirely to the most expensive tier. Our data cannot separate these readings, but it does show that a cuisine label alone predicts little once city and price are known.
+
+Our results have at least four limitations. \emph{First}, they show a pattern, not a cause: Michelin chooses which cities and restaurants to review, and we never see inspectors' decisions, so a gap could come from quality, history or selection rather than bias. \emph{Second}, cuisine labels are noisy: our relabelling was right in 26 of 30 checks, fusion menus fall between groups, and 9,829 restaurants remain unclassified. \emph{Third}, numbers are small: only 188 multi-star restaurants in 17 cities, which makes intervals wide and leaves Japanese cities with a large weight. \emph{Fourth}, the data is one snapshot of a dataset that is updated over time, so we cannot follow how awards change, and the comparison covers only cities where both groups are common.
+
+\section{Conclusion}
+In the same city and price tier, we find no clear evidence that the Michelin Guide gives European restaurants more two- or three-star awards than Asian restaurants: the Mantel--Haenszel odds ratio is 1.23 (95\% CI 0.84--1.80), and matching and conditional logistic regression agree. A possible European edge in the most expensive tier does not survive a correction for multiple tests. Future work should test this edge on a new edition of the guide with the plan registered in advance, label cuisines with trained coders or a language model, and add information on chefs and price levels within the top tier.
+
+\section*{Statements}
+\textbf{Who did what.} Ahmet Efe Karataş: data cleaning, cuisine groups and the relabelling hand check. İsa Deniz Kılıç: statistical tests, matching and conditional logistic regression. Gökhan Salih Karakaş: figures, slides and the paper. All members checked the results and the text.
+
+\textbf{AI tools.} We used Claude (Anthropic) to help write and debug the analysis code, to draft the slides and parts of this paper, and to search for and check references. We read the descriptions in the hand check ourselves, re-ran the notebook and checked every number in the paper against its output, and we keep an AI usage log.
+
+\textbf{Data and code.} The data is the public-domain Kaggle dataset \cite{kaggle}. All code, the hand-check file and the data copy we used are at \codeurl. The notebook \texttt{michelin\_analysis.ipynb} runs top to bottom from a restarted kernel and reproduces every number, table and figure in this paper.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
